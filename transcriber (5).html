@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Audio Transcriber — Adam Bastami</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#060B18;color:#F0F4FF;min-height:100vh;padding:0 0 40px;overflow-x:hidden;}
+.bg-glow{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 60% 40% at 20% 10%,rgba(59,130,246,0.12) 0%,transparent 70%),radial-gradient(ellipse 50% 35% at 80% 80%,rgba(139,92,246,0.10) 0%,transparent 70%);}
+.wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 16px;}
+
+/* HEADER */
+.hdr{text-align:center;padding:32px 0 24px;}
+.hdr-icon{width:68px;height:68px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;box-shadow:0 8px 32px rgba(59,130,246,0.3);}
+.hdr h1{font-size:24px;font-weight:700;background:linear-gradient(135deg,#60A5FA,#A78BFA);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:5px;}
+.hdr p{font-size:13px;color:#6B7A9F;}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;}
+.pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid;}
+.p-ur{color:#A78BFA;border-color:rgba(167,139,250,0.4);background:rgba(139,92,246,0.1);}
+.p-ps{color:#34D399;border-color:rgba(52,211,153,0.4);background:rgba(5,150,105,0.1);}
+.p-en{color:#60A5FA;border-color:rgba(96,165,250,0.4);background:rgba(59,130,246,0.1);}
+
+/* CARD */
+.card{background:rgba(17,24,39,0.85);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 4px 24px rgba(0,0,0,0.3);}
+.clabel{font-size:11px;color:#4B5A78;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+
+/* KEYS */
+.krow{margin-bottom:12px;}
+.kname{font-size:12px;color:#4B5A78;font-weight:600;margin-bottom:6px;}
+.kinp{position:relative;}
+.kinp input{width:100%;padding:13px 56px 13px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:13px;color:#F0F4FF;font-size:13px;outline:none;transition:border-color 0.2s;}
+.kinp input:focus{border-color:#3B82F6;}
+.kinp input::placeholder{color:#2D3A52;}
+.sbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:7px 13px;background:linear-gradient(135deg,#3B82F6,#6366F1);border:none;border-radius:9px;color:white;font-size:12px;font-weight:700;cursor:pointer;}
+.khint{font-size:11px;color:#2D3A52;margin-top:8px;}
+
+/* TABS */
+.tabs{display:flex;gap:8px;margin-bottom:14px;}
+.tab{flex:1;padding:11px 8px;background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.08);border-radius:13px;color:#6B7A9F;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;text-align:center;}
+.tab.on{background:rgba(59,130,246,0.15);border-color:#3B82F6;color:#60A5FA;}
+
+/* LANG SELECT */
+.lsel{margin-bottom:14px;}
+.lsel-title{font-size:12px;color:#4B5A78;font-weight:600;margin-bottom:8px;}
+.lbtns{display:flex;gap:7px;flex-wrap:wrap;}
+.lbtn{flex:1;min-width:70px;padding:9px 6px;background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.08);border-radius:11px;color:#6B7A9F;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:all 0.2s;}
+.lbtn.on{background:rgba(59,130,246,0.15);border-color:#3B82F6;color:#60A5FA;}
+
+/* UPLOAD */
+.uzone{border:1.5px dashed rgba(59,130,246,0.3);border-radius:16px;padding:26px 16px;text-align:center;background:rgba(59,130,246,0.03);transition:all 0.3s;}
+.uzone.ok{border-color:#10B981;border-style:solid;background:rgba(16,185,129,0.05);}
+.uico{font-size:42px;margin-bottom:10px;line-height:1;}
+.utxt{font-size:15px;color:#6B7A9F;font-weight:500;}
+.utxt.ok{color:#10B981;}
+.usub{font-size:12px;color:#2D3A52;margin-top:5px;}
+.pbtns{display:flex;gap:8px;margin-top:12px;}
+.pbtn{flex:1;padding:13px 6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:13px;color:#8B9ABB;font-size:12px;font-weight:600;cursor:pointer;text-align:center;line-height:1.6;transition:all 0.2s;}
+.pbtn:active{background:rgba(59,130,246,0.15);border-color:#3B82F6;color:#60A5FA;}
+.pbico{font-size:20px;display:block;margin-bottom:3px;}
+input[type=file]{display:none;}
+
+/* YT INPUT */
+.ytrow{display:flex;gap:8px;margin-bottom:8px;}
+.ytrow input{flex:1;padding:12px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;color:#F0F4FF;font-size:13px;outline:none;}
+.ytrow input::placeholder{color:#2D3A52;}
+.ytbtn{padding:12px 16px;background:linear-gradient(135deg,#EF4444,#DC2626);border:none;border-radius:12px;color:white;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}
+
+/* ERROR */
+.ebox{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;padding:12px 14px;color:#FCA5A5;font-size:13px;display:none;margin-top:12px;line-height:1.5;}
+.ebox.show{display:block;}
+
+/* MAIN BTN */
+.mbtn{width:100%;padding:17px;margin-top:14px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);border:none;border-radius:16px;color:white;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(59,130,246,0.3);transition:all 0.2s;}
+.mbtn:active{transform:scale(0.98);}
+.mbtn:disabled{background:rgba(30,42,64,0.8);color:#2D3A52;box-shadow:none;cursor:not-allowed;transform:none;}
+
+/* LOADING */
+.lcard{display:none;text-align:center;padding:36px 20px;}
+.lcard.show{display:block;}
+.waves{display:flex;align-items:center;justify-content:center;gap:5px;height:54px;margin-bottom:20px;}
+.wb{width:5px;border-radius:10px;background:linear-gradient(to top,#3B82F6,#8B5CF6);animation:wv 1.2s ease-in-out infinite;}
+.wb:nth-child(1){animation-delay:0s;}
+.wb:nth-child(2){animation-delay:0.1s;}
+.wb:nth-child(3){animation-delay:0.2s;}
+.wb:nth-child(4){animation-delay:0.3s;}
+.wb:nth-child(5){animation-delay:0.4s;}
+.wb:nth-child(6){animation-delay:0.2s;}
+.wb:nth-child(7){animation-delay:0.1s;}
+@keyframes wv{0%,100%{height:16px;opacity:0.5;}50%{height:50px;opacity:1;}}
+.ltitle{font-size:17px;font-weight:600;color:#E2E8F0;margin-bottom:6px;}
+.lsub{font-size:13px;color:#4B5A78;}
+.dots{margin-top:16px;display:flex;gap:6px;justify-content:center;}
+.dot{width:7px;height:7px;border-radius:50%;background:#3B82F6;animation:dp 1.4s ease-in-out infinite;}
+.dot:nth-child(2){animation-delay:0.2s;}
+.dot:nth-child(3){animation-delay:0.4s;}
+@keyframes dp{0%,80%,100%{opacity:0.2;transform:scale(0.8);}40%{opacity:1;transform:scale(1);}}
+
+/* RESULT */
+.rsec{display:none;}
+.rsec.show{display:block;}
+.det-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.det-lbl{font-size:11px;color:#4B5A78;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.lbadge{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:24px;font-size:13px;font-weight:700;border:1.5px solid;}
+.slabel{font-size:11px;color:#4B5A78;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.tbox{background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:16px;font-size:15px;line-height:1.8;color:#D1D9F0;min-height:80px;white-space:pre-wrap;word-break:break-word;}
+.tbox.rtl{direction:rtl;text-align:right;}
+.arow{display:flex;gap:8px;margin-top:13px;}
+.abtn{flex:1;padding:12px 6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;color:#8B9ABB;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:all 0.2s;}
+.abtn:active{background:rgba(59,130,246,0.15);color:#60A5FA;}
+.tgrid{display:flex;gap:8px;flex-wrap:wrap;}
+.tbtn{flex:1;min-width:120px;padding:14px 10px;border-radius:14px;border:1.5px solid;background:transparent;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.tbtn:active{opacity:0.7;}
+.tbtn.ur{color:#A78BFA;border-color:rgba(167,139,250,0.4);background:rgba(139,92,246,0.08);}
+.tbtn.en{color:#60A5FA;border-color:rgba(96,165,250,0.4);background:rgba(59,130,246,0.08);}
+.tbtn.ps{color:#34D399;border-color:rgba(52,211,153,0.4);background:rgba(5,150,105,0.08);}
+.tres{display:none;margin-top:14px;}
+.tres.show{display:block;}
+.tdiv{height:1px;background:rgba(255,255,255,0.06);margin:14px 0;}
+.tload{display:none;text-align:center;padding:16px;color:#4B5A78;font-size:14px;}
+.tload.show{display:block;}
+.rbtn{width:100%;padding:14px;margin-top:4px;background:transparent;border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#4B5A78;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.rbtn:active{color:#8B9ABB;}
+
+/* FOOTER */
+.ftr{text-align:center;padding:24px 0 16px;font-size:12px;color:#2D3A52;}
+.ftr span{background:linear-gradient(135deg,#60A5FA,#A78BFA);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:700;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:24px;font-size:14px;font-weight:600;color:white;opacity:0;transition:opacity 0.3s;z-index:999;white-space:nowrap;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+.toast.show{opacity:1;}
+.toast.s{background:linear-gradient(135deg,#059669,#10B981);}
+.toast.e{background:linear-gradient(135deg,#DC2626,#EF4444);}
+.toast.i{background:linear-gradient(135deg,#2563EB,#3B82F6);}
+.toast.w{background:linear-gradient(135deg,#D97706,#F59E0B);}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrap">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-icon">🎙</div>
+  <h1>Audio Transcriber</h1>
+  <p>AI-Powered Speech to Text</p>
+  <div class="pills">
+    <span class="pill p-ur">🇵🇰 Urdu</span>
+    <span class="pill p-ps">🏔️ Pashto</span>
+    <span class="pill p-en">🇺🇸 English</span>
+  </div>
+</div>
+
+<!-- API KEYS -->
+<div class="card" id="apiCard">
+  <div class="clabel">API Keys</div>
+  <div class="krow">
+    <div class="kname">🎙 Groq Key (Transcription + Translation)</div>
+    <div class="kinp">
+      <input type="password" id="groqKey" placeholder="gsk_...">
+      <button class="sbtn" onclick="saveKeys()">Save</button>
+    </div>
+  </div>
+  <div class="krow" style="margin-bottom:0">
+    <div class="kname">🌐 OpenRouter Key (Translation — Free)</div>
+    <div class="kinp">
+      <input type="password" id="orKey" placeholder="sk-or-v1-...">
+    </div>
+  </div>
+  <div class="khint">🔒 Keys phone mein save hoti hain · Dono bilkul free hain</div>
+</div>
+
+<!-- UPLOAD CARD -->
+<div class="card" id="uploadCard">
+  <div class="clabel">Audio</div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab on" id="tabF" onclick="goTab('file')">📁 File Upload</button>
+    <button class="tab" id="tabY" onclick="goTab('yt')">▶️ YouTube</button>
+  </div>
+
+  <!-- FILE TAB -->
+  <div id="secFile">
+    <!-- Language -->
+    <div class="lsel">
+      <div class="lsel-title">🌐 Audio Ki Language:</div>
+      <div class="lbtns">
+        <button class="lbtn" onclick="setLang(this,'ps')">🏔️ Pashto</button>
+        <button class="lbtn" onclick="setLang(this,'ur')">🇵🇰 Urdu</button>
+        <button class="lbtn" onclick="setLang(this,'en')">🇺🇸 English</button>
+        <button class="lbtn on" onclick="setLang(this,'')">🤖 Auto</button>
+      </div>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="uzone" id="uzone">
+      <div class="uico" id="uico">🎵</div>
+      <div class="utxt" id="utxt">Neeche se file choose karein</div>
+      <div class="usub">MP3 · WAV · M4A · Max 25MB</div>
+    </div>
+    <div class="pbtns">
+      <button class="pbtn" onclick="document.getElementById('f1').click()"><span class="pbico">🎵</span>MP3/M4A</button>
+      <button class="pbtn" onclick="document.getElementById('f2').click()"><span class="pbico">🎙</span>WAV</button>
+      <button class="pbtn" onclick="document.getElementById('f3').click()"><span class="pbico">📂</span>Sab Files</button>
+    </div>
+    <input type="file" id="f1" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" onchange="filePick(this)">
+    <input type="file" id="f2" accept=".wav,audio/wav" onchange="filePick(this)">
+    <input type="file" id="f3" accept="*/*" onchange="filePick(this)">
+  </div>
+
+  <!-- YOUTUBE TAB -->
+  <div id="secYT" style="display:none;">
+    <div class="lsel">
+      <div class="lsel-title">🌐 Video Ki Language:</div>
+      <div class="lbtns">
+        <button class="lbtn" onclick="setLang(this,'ps')">🏔️ Pashto</button>
+        <button class="lbtn" onclick="setLang(this,'ur')">🇵🇰 Urdu</button>
+        <button class="lbtn" onclick="setLang(this,'en')">🇺🇸 English</button>
+        <button class="lbtn on" onclick="setLang(this,'')">🤖 Auto</button>
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:#4B5A78;font-weight:600;margin-bottom:8px;">▶️ YouTube Video URL:</div>
+    <div class="ytrow">
+      <input type="text" id="ytUrl" placeholder="https://youtube.com/watch?v=...">
+    </div>
+    <button onclick="loadYT()" style="width:100%;margin-top:10px;padding:14px;background:linear-gradient(135deg,#EF4444,#DC2626);border:none;border-radius:13px;color:white;font-size:15px;font-weight:700;cursor:pointer;">▶️ YouTube Transcript Lao</button>
+
+    <!-- How it works info -->
+    <div style="margin-top:14px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:12px;padding:14px;">
+      <div style="font-size:12px;color:#60A5FA;font-weight:700;margin-bottom:8px;">ℹ️ Yeh kaise kaam karta hai:</div>
+      <div style="font-size:12px;color:#4B5A78;line-height:1.7;">
+        1. Video ka URL paste karein<br>
+        2. App YouTube ke captions fetch karega<br>
+        3. Agar captions hain — turant mil jayenge!<br>
+        4. Phir Urdu/English mein translate karein
+      </div>
+    </div>
+
+    <div style="margin-top:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:12px;padding:12px;">
+      <div style="font-size:12px;color:#F59E0B;line-height:1.6;">
+        ⚠️ <strong>Agar captions nahi hain:</strong><br>
+        Video ka audio download karein → File Upload mein use karein
+      </div>
+    </div>
+  </div>
+
+  <div class="ebox" id="ebox"></div>
+  <button class="mbtn" id="mbtn" onclick="doTranscribe()" disabled>🎯 Transcribe Karein</button>
+</div>
+
+<!-- LOADING -->
+<div class="card lcard" id="lcard">
+  <div class="waves">
+    <div class="wb"></div><div class="wb"></div><div class="wb"></div>
+    <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+  </div>
+  <div class="ltitle" id="ltitle">Processing...</div>
+  <div class="lsub" id="lsub">Groq Whisper AI kaam kar raha hai</div>
+  <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- RESULT -->
+<div class="rsec" id="rsec">
+  <div class="card">
+    <div class="det-row">
+      <span class="det-lbl">Detected</span>
+      <span class="lbadge" id="lbadge"></span>
+    </div>
+    <div class="slabel">
+      <span>Transcript</span>
+      <span id="wcnt" style="font-weight:400;text-transform:none;letter-spacing:0;"></span>
+    </div>
+    <div class="tbox" id="tbox"></div>
+    <div class="arow">
+      <button class="abtn" onclick="doCopy('t')">📋 Copy</button>
+      <button class="abtn" onclick="doSave()">💾 Save</button>
+      <button class="abtn" onclick="doShare()">📤 Share</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="clabel">Translate Karein</div>
+    <div class="tgrid" id="tgrid"></div>
+    <div class="tload" id="tload">⏳ Translate ho raha hai...</div>
+    <div class="tres" id="tres">
+      <div class="tdiv"></div>
+      <div class="slabel">
+        <span id="tlbl"></span>
+        <button class="abtn" onclick="doCopy('tr')" style="flex:none;padding:6px 12px;font-size:11px;">📋</button>
+      </div>
+      <div class="tbox" id="trbox"></div>
+    </div>
+  </div>
+
+  <button class="rbtn" onclick="doReset()">↩ Nai Audio Transcribe Karein</button>
+</div>
+
+<div class="ftr">Developed with ❤️ by <span>Adam Bastami</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var sf=null,tx='',dl='',ct='',sl='';
+var gk=localStorage.getItem('gk')||'';
+var ok=localStorage.getItem('ok')||'';
+
+var LANG={
+  ur:{n:'Urdu',e:'🇵🇰',c:'#A78BFA',b:'rgba(139,92,246,0.15)',r:true},
+  ps:{n:'Pashto',e:'🏔️',c:'#34D399',b:'rgba(5,150,105,0.15)',r:true},
+  en:{n:'English',e:'🇺🇸',c:'#60A5FA',b:'rgba(59,130,246,0.15)',r:false},
+  ar:{n:'Arabic',e:'🌙',c:'#FBBF24',b:'rgba(217,119,6,0.15)',r:true},
+  fa:{n:'Persian',e:'🌺',c:'#F87171',b:'rgba(220,38,38,0.15)',r:true},
+  hi:{n:'Hindi',e:'🇮🇳',c:'#FB923C',b:'rgba(234,88,12,0.15)',r:false}
+};
+var TM={
+  ur:[['en','🇺🇸 English','en'],['ps','🏔️ Pashto','ps']],
+  ps:[['ur','🇵🇰 Urdu','ur'],['en','🇺🇸 English','en']],
+  en:[['ur','🇵🇰 Urdu','ur'],['ps','🏔️ Pashto','ps']],
+  ar:[['en','🇺🇸 English','en'],['ur','🇵🇰 Urdu','ur']],
+  fa:[['en','🇺🇸 English','en'],['ur','🇵🇰 Urdu','ur']],
+  hi:[['en','🇺🇸 English','en'],['ur','🇵🇰 Urdu','ur']]
+};
+
+if(gk) document.getElementById('groqKey').value=gk;
+if(ok) document.getElementById('orKey').value=ok;
+if(gk&&ok) toast('✓ Keys loaded!','s');
+
+function saveKeys(){
+  var g=document.getElementById('groqKey').value.trim();
+  var o=document.getElementById('orKey').value.trim();
+  if(!g){toast('Groq key daalen!','e');return;}
+  if(!o){toast('OpenRouter key daalen!','e');return;}
+  gk=g; ok=o;
+  localStorage.setItem('gk',g);
+  localStorage.setItem('ok',o);
+  toast('✓ Dono keys save ho gayi!','s');
+}
+
+function goTab(t){
+  var isFile=(t==='file');
+  document.getElementById('tabF').className='tab'+(isFile?' on':'');
+  document.getElementById('tabY').className='tab'+(!isFile?' on':'');
+  document.getElementById('secFile').style.display=isFile?'block':'none';
+  document.getElementById('secYT').style.display=isFile?'none':'block';
+  sf=null;
+  var btn=document.getElementById('mbtn');
+  btn.disabled=true; btn.textContent='🎯 Transcribe Karein';
+}
+
+function setLang(btn,lang){
+  document.querySelectorAll('.lbtn').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  sl=lang;
+}
+
+function filePick(inp){
+  var f=inp.files[0];
+  if(!f) return;
+  if(f.size/1024/1024>25){
+    showErr('❌ File 25MB se bari hai!\nmp3smaller.com par compress karein phir try karein.');
+    return;
+  }
+  sf=f; hideErr();
+  document.getElementById('uzone').className='uzone ok';
+  document.getElementById('uico').textContent='✅';
+  var n=f.name.length>30?f.name.substring(0,27)+'...':f.name;
+  var ut=document.getElementById('utxt');
+  ut.textContent=n; ut.className='utxt ok';
+  var btn=document.getElementById('mbtn');
+  btn.disabled=false; btn.textContent='🎯 Transcribe Karein';
+  toast('✓ File select ho gayi!','s');
+}
+
+async function loadYT(){
+  var url=document.getElementById('ytUrl').value.trim();
+  if(!url){toast('YouTube URL daalen!','e');return;}
+  var m=url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+  if(!m){toast('Sahi YouTube URL daalen!','e');return;}
+  toast('⏳ Transcript fetch ho raha hai...','i');
+  try{
+    var vid=m[1];
+    var r=await fetch('https://api.kome.ai/api/tools/youtube-transcripts?video_id='+vid+'&format=true');
+    if(r.ok){
+      var d=await r.json();
+      if(d.transcript&&d.transcript.length>10){
+        tx=d.transcript; dl=sl||'en';
+        showResult(); toast('✓ YouTube transcript mila!','s'); return;
+      }
+    }
+    throw new Error('Is video mein transcript available nahi');
+  }catch(e){
+    showErr('❌ '+e.message+'\n\nBehtar tarika: Video download kar ke file upload karein.');
+  }
+}
+
+function setLoad(t,s){
+  document.getElementById('ltitle').textContent=t;
+  document.getElementById('lsub').textContent=s;
+}
+
+async function doTranscribe(){
+  if(!sf){toast('File select karein!','e');return;}
+  var g=document.getElementById('groqKey').value.trim();
+  if(!g){toast('Groq key daalen!','e');return;}
+  gk=g;
+
+  document.getElementById('uploadCard').style.display='none';
+  document.getElementById('apiCard').style.display='none';
+  document.getElementById('lcard').className='card lcard show';
+  document.getElementById('rsec').className='rsec';
+
+  var msgs=[
+    ['Audio Upload Ho Rahi Hai...','Groq server ko bhej raha hai'],
+    ['Whisper AI Chal Raha Hai...','Speech detect ho rahi hai'],
+    ['Transcript Ban Raha Hai...','Thoda aur wait karein'],
+    ['Almost Done...','Final processing!']
+  ];
+  var mi=0;
+  var iv=setInterval(function(){
+    mi=(mi+1)%msgs.length;
+    setLoad(msgs[mi][0],msgs[mi][1]);
+  },4000);
+
+  try{
+    var fd=new FormData();
+    var ext=(sf.name.split('.').pop()||'mp3').toLowerCase();
+    var nm={'mp3':'mp3','wav':'wav','m4a':'m4a','mp4':'mp4','webm':'webm','aac':'mp3','mpeg':'mp3','ogg':'ogg','opus':'opus','flac':'flac'};
+    fd.append('file',sf,'audio.'+(nm[ext]||'mp3'));
+    fd.append('model','whisper-large-v3');
+    fd.append('response_format','verbose_json');
+    if(sl) fd.append('language',sl);
+    if(sl==='ps') fd.append('prompt','دا د پښتو ژبې غږیز لیکنه ده.');
+    else if(sl==='ur') fd.append('prompt','یہ اردو زبان میں گفتگو ہے۔');
+
+    var cleanGk=gk.split('').filter(function(c){return c.charCodeAt(0)<128;}).join('');
+    var r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+cleanGk},
+      body:fd
+    });
+    clearInterval(iv);
+
+    if(!r.ok){
+      var e=await r.json();
+      var em=e.error&&e.error.message?e.error.message:r.statusText;
+      if(r.status===401) throw new Error('Invalid Groq key! console.groq.com se sahi key lein.');
+      if(r.status===429) throw new Error('Rate limit! Thodi der baad try karein.');
+      throw new Error('Groq Error: '+em);
+    }
+
+    var data=await r.json();
+    tx=(data.text||'').trim();
+    var ld=(data.language||'unknown').toLowerCase();
+    var lm={urdu:'ur',ur:'ur',pashto:'ps',pushto:'ps',ps:'ps',english:'en',en:'en',arabic:'ar',ar:'ar',persian:'fa',fa:'fa',hindi:'hi',hi:'hi'};
+    dl=lm[ld]||ld;
+    // If user selected Pashto, force dl to ps
+    if(sl==='ps') dl='ps';
+    if(!tx) throw new Error('Audio mein koi speech nahi mili!');
+    
+    // Auto-translate Pashto to Urdu after transcription
+    if(dl==='ps'){
+      setLoad('Pashto ko Urdu mein Convert kar raha hai...','Google Gemini AI kaam kar raha hai');
+      showResult();
+      // Auto trigger Urdu translation
+      setTimeout(function(){ doTranslate('ur'); }, 800);
+    } else {
+      showResult();
+    }
+  }catch(err){
+    clearInterval(iv);
+    document.getElementById('lcard').className='card lcard';
+    document.getElementById('uploadCard').style.display='block';
+    document.getElementById('apiCard').style.display='block';
+    showErr('❌ '+err.message);
+  }
+}
+
+function showResult(){
+  document.getElementById('lcard').className='card lcard';
+  var li=LANG[dl]||{n:dl.toUpperCase(),e:'🌍',c:'#8B9ABB',b:'rgba(100,100,100,0.15)',r:false};
+  var bg=document.getElementById('lbadge');
+  bg.textContent=li.e+' '+li.n;
+  bg.style.background=li.b; bg.style.color=li.c; bg.style.borderColor=li.c+'66';
+  var tb=document.getElementById('tbox');
+  tb.textContent=tx; tb.className='tbox'+(li.r?' rtl':'');
+  var w=tx.split(/\s+/).filter(function(x){return x;}).length;
+  document.getElementById('wcnt').textContent=w+' words';
+  var tgs=TM[dl]||TM['en'];
+  var gr=document.getElementById('tgrid');
+  gr.innerHTML='';
+  tgs.forEach(function(t){
+    var b=document.createElement('button');
+    b.className='tbtn '+t[2]; b.textContent=t[0];
+    b.onclick=function(){doTranslate(t[2]);};
+    gr.appendChild(b);
+  });
+  document.getElementById('rsec').className='rsec show';
+  window.scrollTo({top:0,behavior:'smooth'});
+  // Show auto-translate hint for Pashto
+  if(dl==='ps'){
+    toast('🔄 Pashto detect hua — Urdu mein translate ho raha hai...','i');
+  }
+}
+
+async function doTranslate(tl){
+  var orkey=document.getElementById('orKey').value.trim()||ok;
+  var g=gk;
+  if(!orkey&&!g){toast('OpenRouter ya Groq key daalen!','e');return;}
+
+  document.getElementById('tload').className='tload show';
+  document.getElementById('tres').className='tres';
+
+  var ln={ur:'Urdu',ps:'Pashto',en:'English',ar:'Arabic',fa:'Persian',hi:'Hindi'};
+  var src=ln[dl]||dl, tgt=ln[tl]||tl;
+  var isR=['ur','ar','fa','ps'].indexOf(tl)>=0;
+
+  // Special prompt for Pashto/Urdu accuracy
+  var sysMsg='';
+  if(src==='Pashto'&&tgt==='Urdu'){
+    sysMsg='Aap ek maahir Pashto se Urdu translator hain. '+
+      'Neeche diya gaya Pashto matn ko BILKUL SAHI aur KHALIS Urdu mein translate karein. '+
+      'Sirf Urdu likhein — koi Pashto lafz mat daalein. '+
+      'Agar koi lafz bilkul translate na ho to uss ka Urdu mein qareeb-tareen matlab likhein. '+
+      'Translation qudrati aur rawan honi chahiye jaise koi Urdu mein khud likhta. '+
+      'Sirf translation return karein — koi explanation, notes ya heading mat likhein.';
+  } else if(src==='Pashto'&&tgt==='English'){
+    sysMsg='You are an expert Pashto to English translator. '+
+      'Translate the following Pashto text to fluent natural English. '+
+      'Return ONLY the English translation. No explanations, no notes.';
+  } else {
+    sysMsg='You are an expert translator specializing in Pashto, Urdu, and English. '+
+      'Translate the following '+src+' text to '+tgt+'. '+
+      'Return ONLY the pure '+tgt+' translation. '+
+      'Do NOT mix languages. Write natural fluent '+tgt+'.';
+  }
+
+  try{
+    var cleanOr=orkey.split('').filter(function(c){return c.charCodeAt(0)<128;}).join('');
+
+    // Use OpenRouter with Gemini Flash - best for Pashto/Urdu
+    var r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer '+cleanOr,
+        'Content-Type':'application/json',
+        'HTTP-Referer':'https://audio-transcriber.app',
+        'X-Title':'Audio Transcriber'
+      },
+      body:JSON.stringify({
+        model:'google/gemini-2.0-flash-001',
+        messages:[
+          {role:'system',content:sysMsg},
+          {role:'user',content:tx}
+        ],
+        max_tokens:3000,
+        temperature:0.1
+      })
+    });
+
+    if(!r.ok){
+      var e=await r.json();
+      var em=e.error&&e.error.message?e.error.message:r.statusText;
+      // Fallback to Groq if OpenRouter fails
+      if(g){
+        var cleanGk=g.split('').filter(function(c){return c.charCodeAt(0)<128;}).join('');
+        var r2=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+          method:'POST',
+          headers:{'Authorization':'Bearer '+cleanGk,'Content-Type':'application/json'},
+          body:JSON.stringify({
+            model:'llama-3.3-70b-versatile',
+            messages:[{role:'system',content:sysMsg},{role:'user',content:tx}],
+            max_tokens:2000,temperature:0.1
+          })
+        });
+        if(!r2.ok) throw new Error('Translation failed');
+        var d2=await r2.json();
+        ct=d2.choices[0].message.content.trim();
+        showTrans(tl,tgt,isR,'Groq');
+        return;
+      }
+      throw new Error(em);
+    }
+
+    var data=await r.json();
+    ct=data.choices[0].message.content.trim();
+    showTrans(tl,tgt,isR,'Gemini');
+
+  }catch(err){
+    document.getElementById('tload').className='tload';
+    toast('❌ '+err.message.substring(0,60),'e');
+  }
+}
+
+function showTrans(tl,tgt,isR,svc){
+  document.getElementById('tload').className='tload';
+  var trb=document.getElementById('trbox');
+  trb.textContent=ct; trb.className='tbox'+(isR?' rtl':'');
+  var lif=LANG[tl]||{c:'#8B9ABB',e:'🌍'};
+  document.getElementById('tlbl').textContent=lif.e+' '+tgt+' Translation';
+  document.getElementById('tlbl').style.color=lif.c;
+  document.getElementById('tres').className='tres show';
+  toast('✓ '+svc+' se translate hua!','s');
+}
+
+function doCopy(t){
+  var text=t==='t'?tx:ct;
+  if(!text) return;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){toast('📋 Copy ho gaya!','s');});
+  }else{
+    var el=document.createElement('textarea');
+    el.value=text; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+    toast('📋 Copy ho gaya!','s');
+  }
+}
+
+function doSave(){
+  var li=LANG[dl]||{n:dl};
+  var c='Audio Transcriber — by Adam Bastami\n'+'='.repeat(40)+'\nLanguage: '+li.n+'\nFile: '+(sf?sf.name:'YouTube')+'\n'+'='.repeat(40)+'\n\nTRANSCRIPT:\n'+tx;
+  if(ct) c+='\n\nTRANSLATION:\n'+ct;
+  var blob=new Blob([c],{type:'text/plain;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download='transcript_'+Date.now()+'.txt'; a.click();
+  URL.revokeObjectURL(url); toast('💾 Save ho gaya!','s');
+}
+
+function doShare(){
+  var text='Transcript:\n'+tx+(ct?'\n\nTranslation:\n'+ct:'');
+  if(navigator.share){navigator.share({title:'Audio Transcript',text:text});}
+  else{doCopy('t'); toast('📋 Copy ho gaya!','i');}
+}
+
+function doReset(){
+  sf=null; tx=''; dl=''; ct='';
+  document.getElementById('uploadCard').style.display='block';
+  document.getElementById('apiCard').style.display='block';
+  document.getElementById('rsec').className='rsec';
+  document.getElementById('lcard').className='card lcard';
+  document.getElementById('uzone').className='uzone';
+  document.getElementById('uico').textContent='🎵';
+  var ut=document.getElementById('utxt');
+  ut.textContent='Neeche se file choose karein'; ut.className='utxt';
+  ['f1','f2','f3'].forEach(function(id){document.getElementById(id).value='';});
+  var btn=document.getElementById('mbtn');
+  btn.disabled=true; btn.textContent='🎯 Transcribe Karein';
+  document.getElementById('tres').className='tres';
+  document.getElementById('tload').className='tload';
+  document.getElementById('ytUrl').value='';
+  hideErr();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showErr(m){var b=document.getElementById('ebox');b.textContent=m;b.className='ebox show';}
+function hideErr(){document.getElementById('ebox').className='ebox';}
+function toast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast '+type+' show';
+  setTimeout(function(){t.className='toast';},2500);
+}
+</script>
+</body>
+</html>
